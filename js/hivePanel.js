@@ -191,7 +191,7 @@
 
     function render() {
       if (countEl) {
-        countEl.textContent = '已选 ' + items.length + ' / ' + expectedTotal + ' 句';
+        countEl.textContent = '已选 ' + items.length + ' 句';
       }
 
       listEl.innerHTML = '';

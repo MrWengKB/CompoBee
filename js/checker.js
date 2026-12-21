@@ -57,14 +57,13 @@
       };
     }
 
-    // 3. All collected sentences are valid, check count
+    // 3. All collected sentences are valid, check count (do not leak total expected count)
     if (items.length < totalExpected) {
-      const missingCount = totalExpected - items.length;
       return {
         status: 'incomplete',
         perfect: false,
-        title: '还差 ' + missingCount + ' 句好句子',
-        message: '目前已选的句子都符合图意！地图上好像还有 ' + missingCount + ' 句符合图意的句子没找到哦。',
+        title: '还有好句子没找到哦',
+        message: '目前已选的句子都符合图意！地图上好像还有符合图意的句子没找到哦。',
         wrongUids: [],
         lockedUids: []
       };
