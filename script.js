@@ -86,9 +86,14 @@
 
     hwTitleEl.textContent = hw.title || '蜜蜂酿文';
     document.title = (hw.title || '蜜蜂酿文') + ' · CompoBee';
-    reminderTextEl.textContent = hw.meta
-      ? '请观察老师展示的图片 · ' + hw.meta
-      : '请观察老师展示的图片，靠近句子再点击蓝花或红花';
+    const cleanMeta = (hw.meta || '').trim();
+    if (!cleanMeta) {
+      reminderTextEl.textContent = '请观察老师展示的图片，靠近句子再点击蓝花或红花';
+    } else if (cleanMeta.indexOf('请观察老师展示的图片') !== -1) {
+      reminderTextEl.textContent = cleanMeta;
+    } else {
+      reminderTextEl.textContent = '请观察老师展示的图片 · ' + cleanMeta;
+    }
 
     hivePanel.reset(hw.rows.length);
     const activeBiome = mapEngine.loadLevel(hw.rows, hw.biome || 'auto');

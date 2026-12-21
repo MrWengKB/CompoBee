@@ -5,7 +5,7 @@
 
   const DEFAULT_SAMPLE = {
     title: '春游（示例关卡）',
-    meta: '请观察老师展示的图片，找出符合图意的句子并排好顺序',
+    meta: '找出符合图意的句子并排好顺序',
     biome: 'meadow',
     rows: [
       { id: 1, correct_text: '一个风和日丽的周末早上，小明和小红一起去公园春游。', wrong_text: '一个乌云密布的冬夜，小明和小红一起去公园春游。' },
