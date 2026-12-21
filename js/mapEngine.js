@@ -292,36 +292,40 @@
     function scatterNodes(rows) {
       const rawNodes = [];
       rows.forEach(function (row, idx) {
-        const s1 = estimateCardSize(row.correct_text);
-        const s2 = estimateCardSize(row.wrong_text);
-        rawNodes.push({
-          uid: 'c_' + idx,
-          pairKey: idx,
-          pairId: row.id,
-          isCorrect: true,
-          text: row.correct_text,
-          w: s1.w,
-          h: s1.h,
-          x: 0,
-          y: 0,
-          status: 'active',
-          inRange: false,
-          el: null
-        });
-        rawNodes.push({
-          uid: 'w_' + idx,
-          pairKey: idx,
-          pairId: row.id,
-          isCorrect: false,
-          text: row.wrong_text,
-          w: s2.w,
-          h: s2.h,
-          x: 0,
-          y: 0,
-          status: 'active',
-          inRange: false,
-          el: null
-        });
+        if (row.correct_text) {
+          const s1 = estimateCardSize(row.correct_text);
+          rawNodes.push({
+            uid: 'c_' + idx,
+            pairKey: idx,
+            pairId: row.id,
+            isCorrect: true,
+            text: row.correct_text,
+            w: s1.w,
+            h: s1.h,
+            x: 0,
+            y: 0,
+            status: 'active',
+            inRange: false,
+            el: null
+          });
+        }
+        if (row.wrong_text) {
+          const s2 = estimateCardSize(row.wrong_text);
+          rawNodes.push({
+            uid: 'w_' + idx,
+            pairKey: idx,
+            pairId: row.id || 0,
+            isCorrect: false,
+            text: row.wrong_text,
+            w: s2.w,
+            h: s2.h,
+            x: 0,
+            y: 0,
+            status: 'active',
+            inRange: false,
+            el: null
+          });
+        }
       });
 
       const list = shuffle(rawNodes);
@@ -1571,7 +1575,10 @@
       tapRipple = null;
 
       resize();
-      computeMapDimensions(rows.length * 2);
+      const totalCards = rows.reduce(function (acc, r) {
+        return acc + (r.correct_text ? 1 : 0) + (r.wrong_text ? 1 : 0);
+      }, 0);
+      computeMapDimensions(totalCards);
       nodes = scatterNodes(rows);
       generateTerrain(nodes);
       renderDomCards();

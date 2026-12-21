@@ -56,28 +56,38 @@
 
     const idCounts = res.idCounts || {};
     const parallelGroupCount = Object.keys(idCounts).filter(function (k) { return idCounts[k] > 1; }).length;
-    const parallelText = parallelGroupCount > 0 ? '，其中包含 ' + parallelGroupCount + ' 组可互换顺序的并列句' : '';
+    const parallelText = parallelGroupCount > 0 ? '，含 ' + parallelGroupCount + ' 组并列可互换句' : '';
+    const summaryText = res.correctCount + ' 条正确句 + ' + res.wrongCount + ' 条干扰句，地图共 ' + res.totalCards + ' 张卡片' + parallelText;
 
     if (res.warnings.length > 0) {
       validationBox.className = 'validation-box is-warn';
       validationBox.innerHTML =
-        '<strong>校验通过（共 ' + res.rows.length + ' 组句子，地图将生成 ' + (res.rows.length * 2) + ' 张卡片' + parallelText + '），但有如下提示：</strong><ul>' +
+        '<strong>校验通过（' + summaryText + '），但有如下提示：</strong><ul>' +
         res.warnings.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') +
         '</ul>';
     } else {
       validationBox.className = 'validation-box is-ok';
-      validationBox.textContent = '✅ 校验通过！共解析 ' + res.rows.length + ' 组句子（地图上将随机散布 ' + (res.rows.length * 2) + ' 张句子卡片' + parallelText + '）。';
+      validationBox.textContent = '✅ 校验通过！共解析 ' + summaryText + '。';
     }
 
     // Render preview table
     const rowsHtml = res.rows.map(function (r) {
-      const isParallel = (idCounts[r.id] || 0) > 1;
-      const badge = isParallel ? '<span class="parallel-badge">并列</span>' : '';
+      const hasCorrect = !!r.correct_text;
+      const isParallel = hasCorrect && (idCounts[r.id] || 0) > 1;
+      const idCell = hasCorrect
+        ? r.id + (isParallel ? '<span class="parallel-badge">并列</span>' : '')
+        : '<span class="distractor-only-badge">纯干扰</span>';
+      const correctCell = r.correct_text
+        ? escapeHtml(r.correct_text)
+        : '<span class="cell-empty">（无）</span>';
+      const wrongCell = r.wrong_text
+        ? escapeHtml(r.wrong_text)
+        : '<span class="cell-empty">（无）</span>';
       return (
         '<tr>' +
-        '<td class="col-id">' + r.id + badge + '</td>' +
-        '<td>' + escapeHtml(r.correct_text) + '</td>' +
-        '<td>' + escapeHtml(r.wrong_text) + '</td>' +
+        '<td class="col-id">' + idCell + '</td>' +
+        '<td>' + correctCell + '</td>' +
+        '<td>' + wrongCell + '</td>' +
         '</tr>'
       );
     }).join('');
@@ -164,7 +174,7 @@
 
       shareUrlInput.value = finalUrl;
       btnOpenPreview.href = finalUrl;
-      linkStats.textContent = '链接长度：' + finalUrl.length + ' 字符 · 含 ' + hw.rows.length + ' 组句子（纯静态压缩，永久有效）';
+      linkStats.textContent = '链接长度：' + finalUrl.length + ' 字符 · 含 ' + lastParsed.correctCount + ' 条正确句、' + lastParsed.wrongCount + ' 条干扰句（纯静态压缩，永久有效）';
       shareResult.classList.remove('hidden');
       renderQrCode(finalUrl);
     } catch (err) {

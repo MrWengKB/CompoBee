@@ -56,6 +56,7 @@
   async function encodeHomework(hw) {
     const rows = hw.rows || [];
     const ids = rows.map(function (row, idx) {
+      if (!row.correct_text) return 0;
       return Number.isInteger(row.id) && row.id > 0 ? row.id : (idx + 1);
     });
     const isStrictSeq = ids.every(function (id, idx) { return id === idx + 1; });
@@ -66,7 +67,7 @@
       m: (hw.meta || '').trim(),
       b: hw.biome || 'auto',
       r: rows.map(function (row) {
-        return [row.correct_text, row.wrong_text];
+        return [row.correct_text || '', row.wrong_text || ''];
       })
     };
     if (!isStrictSeq) {
@@ -105,11 +106,16 @@
       meta: obj.m || '',
       biome: obj.b || 'auto',
       rows: obj.r.map(function (pair, idx) {
-        const gId = groups && Number.isInteger(groups[idx]) && groups[idx] > 0 ? groups[idx] : (idx + 1);
+        const correctText = String(pair[0] || '');
+        const wrongText = String(pair[1] || '');
+        let gId = 0;
+        if (correctText) {
+          gId = groups && Number.isInteger(groups[idx]) && groups[idx] > 0 ? groups[idx] : (idx + 1);
+        }
         return {
           id: gId,
-          correct_text: String(pair[0] || ''),
-          wrong_text: String(pair[1] || '')
+          correct_text: correctText,
+          wrong_text: wrongText
         };
       })
     };

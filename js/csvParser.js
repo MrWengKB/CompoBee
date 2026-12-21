@@ -99,28 +99,37 @@
     for (let i = startIdx; i < raw.length; i++) {
       const lineNo = i + 1;
       const cols = raw[i];
-      if (cols.length < 3) {
-        errors.push('第 ' + lineNo + ' 行列数不足 3 列（需要 id, correct_text, wrong_text）。');
+      if (cols.length < 2) {
+        errors.push('第 ' + lineNo + ' 行列数不足（需要 id, correct_text, wrong_text，可留空其中一列）。');
         continue;
       }
 
-      const idRaw = cols[0];
-      const idNum = Number(idRaw);
+      const idRaw = (cols[0] || '').trim();
       const correctText = (cols[1] || '').trim();
       const wrongText = (cols[2] || '').trim();
 
-      if (!Number.isInteger(idNum) || idNum <= 0) {
-        errors.push('第 ' + lineNo + ' 行的序号 "' + idRaw + '" 必须是正整数。');
-      } else {
-        idCounts[idNum] = (idCounts[idNum] || 0) + 1;
+      if (!correctText && !wrongText) {
+        errors.push('第 ' + lineNo + ' 行的正确句段与干扰句段不能同时为空。');
+        continue;
       }
 
-      if (!correctText) {
-        errors.push('第 ' + lineNo + ' 行的正确句段（correct_text）为空。');
+      let idNum = 0;
+      if (correctText) {
+        const parsedId = Number(idRaw);
+        if (!idRaw || !Number.isInteger(parsedId) || parsedId <= 0) {
+          errors.push('第 ' + lineNo + ' 行包含正确句段，序号 "' + idRaw + '" 必须是正整数。');
+        } else {
+          idNum = parsedId;
+          idCounts[idNum] = (idCounts[idNum] || 0) + 1;
+        }
+      } else if (idRaw) {
+        // Pure distractor row: allow blank id, or optional integer id (ignored for essay ordering)
+        const parsedId = Number(idRaw);
+        if (!Number.isInteger(parsedId) || parsedId < 0) {
+          errors.push('第 ' + lineNo + ' 行为纯干扰句，序号请留空或填非负整数。');
+        }
       }
-      if (!wrongText) {
-        errors.push('第 ' + lineNo + ' 行的干扰句段（wrong_text）为空。');
-      }
+
       if (correctText && wrongText && correctText === wrongText) {
         errors.push('第 ' + lineNo + ' 行的正确句段与干扰句段完全相同。');
       }
@@ -140,21 +149,28 @@
       });
     }
 
-    if (parsed.length < 2) {
-      errors.push('至少需要 2 组句子才能构成排序关卡。');
-    } else if (parsed.length > 20) {
-      warnings.push('当前共有 ' + parsed.length + ' 组句子（地图上共 ' + (parsed.length * 2) + ' 张卡片），建议控制在 12 组以内，体验最佳。');
+    const correctCount = parsed.filter(function (r) { return !!r.correct_text; }).length;
+    const wrongCount = parsed.filter(function (r) { return !!r.wrong_text; }).length;
+    const totalCards = correctCount + wrongCount;
+
+    if (correctCount < 2) {
+      errors.push('至少需要 2 条正确句段才能构成排序关卡。');
+    } else if (totalCards > 40) {
+      warnings.push('当前地图共有 ' + totalCards + ' 张句子卡片，建议控制在 24 张以内，体验最佳。');
     }
 
-    // Check consecutive unique IDs 1..K (duplicate IDs are allowed to denote parallel/interchangeable sentences)
+    // Check consecutive unique IDs 1..K across rows that have correct_text
     if (errors.length === 0) {
       parsed.sort(function (a, b) {
-        return a.id !== b.id ? a.id - b.id : a._origIdx - b._origIdx;
+        // Put pure-distractor rows (id === 0) after ordered rows, preserving original order within same group
+        const aKey = a.correct_text ? a.id : Number.MAX_SAFE_INTEGER;
+        const bKey = b.correct_text ? b.id : Number.MAX_SAFE_INTEGER;
+        return aKey !== bKey ? aKey - bKey : a._origIdx - b._origIdx;
       });
       const uniqueIds = Object.keys(idCounts).map(Number).sort(function (a, b) { return a - b; });
       for (let i = 0; i < uniqueIds.length; i++) {
         if (uniqueIds[i] !== i + 1) {
-          errors.push('序号层级不连续：期望序号 ' + (i + 1) + '，但读取到了 ' + uniqueIds[i] + '。请使用从 1 开始的连续正整数（并列可互换的句子可填相同序号）。');
+          errors.push('正确句的序号层级不连续：期望序号 ' + (i + 1) + '，但读取到了 ' + uniqueIds[i] + '。请使用从 1 开始的连续正整数（并列可互换的句子可填相同序号）。');
           break;
         }
       }
@@ -162,7 +178,7 @@
 
     const cleanRows = parsed.map(function (r) {
       return {
-        id: r.id,
+        id: r.correct_text ? r.id : 0,
         correct_text: r.correct_text,
         wrong_text: r.wrong_text
       };
@@ -172,6 +188,9 @@
       ok: errors.length === 0,
       rows: cleanRows,
       idCounts: idCounts,
+      correctCount: correctCount,
+      wrongCount: wrongCount,
+      totalCards: totalCards,
       errors: errors,
       warnings: warnings
     };

@@ -95,7 +95,8 @@
       reminderTextEl.textContent = '请观察老师展示的图片 · ' + cleanMeta;
     }
 
-    hivePanel.reset(hw.rows.length);
+    const expectedCount = hw.rows.filter(function (r) { return !!r.correct_text; }).length;
+    hivePanel.reset(expectedCount);
     const activeBiome = mapEngine.loadLevel(hw.rows, hw.biome || 'auto');
     updateBiomeButton(activeBiome);
     CB.Audio.startBgm();
@@ -134,7 +135,9 @@
   btnConfirm.addEventListener('click', function () {
     if (!currentHomework) return;
     const items = hivePanel.getItems();
-    const expectedIds = currentHomework.rows.map(function (r) { return r.id; });
+    const expectedIds = currentHomework.rows
+      .filter(function (r) { return !!r.correct_text; })
+      .map(function (r) { return r.id; });
     const result = CB.Checker.evaluate(items, expectedIds);
     hivePanel.showFeedback(result);
 
