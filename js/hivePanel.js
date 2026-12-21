@@ -18,13 +18,11 @@
     let lockedSet = new Set();
     let solved = false;
 
-    // Pointer-based drag state (works smoothly on both PC mouse and tablet touch)
-    let draggingUid = null;
-    let dragEl = null;
-    let dragStartY = 0;
-    let dragPointerId = null;
+    // Smooth GPU-composited pointer drag state (no innerHTML rebuild during drag!)
+    let drag = null; // { uid, fromIdx, currentIdx, pointerId, startY, cardEl, placeholderEl, origLeft, origTop, origWidth, origHeight }
 
     function reset(total) {
+      cancelActiveDrag();
       items = [];
       expectedTotal = total || 0;
       wrongSet.clear();
@@ -56,7 +54,6 @@
         text: node.text
       });
       render();
-      // Scroll smoothly to bottom so newly collected card is visible
       listEl.scrollTop = listEl.scrollHeight;
     }
 
@@ -132,62 +129,174 @@
         .replace(/"/g, '&quot;');
     }
 
-    function attachPointerDrag(cardEl, uid) {
-      const handle = cardEl.querySelector('.hive-card-drag');
-      if (!handle) return;
-
-      handle.addEventListener('pointerdown', function (e) {
-        if (solved) return;
-        e.preventDefault();
-        draggingUid = uid;
-        dragEl = cardEl;
-        dragStartY = e.clientY;
-        dragPointerId = e.pointerId;
-        cardEl.classList.add('is-dragging');
-        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
-      });
-
-      handle.addEventListener('pointermove', function (e) {
-        if (draggingUid !== uid || e.pointerId !== dragPointerId) return;
-        const dy = e.clientY - dragStartY;
-        if (dragEl) {
-          dragEl.style.transform = 'translateY(' + dy.toFixed(1) + 'px) scale(1.02)';
-        }
-
-        // Check swap with sibling cards
-        const currentIdx = items.findIndex(function (it) { return it.uid === uid; });
-        if (currentIdx === -1) return;
-
-        const cards = Array.prototype.slice.call(listEl.querySelectorAll('.hive-card'));
-        for (let i = 0; i < cards.length; i++) {
-          if (i === currentIdx) continue;
-          const rect = cards[i].getBoundingClientRect();
-          const midY = rect.top + rect.height / 2;
-          if ((i < currentIdx && e.clientY < midY) || (i > currentIdx && e.clientY > midY)) {
-            dragStartY = e.clientY;
-            moveItem(currentIdx, i);
-            // Re-acquire newly rendered card element
-            dragEl = listEl.querySelector('.hive-card[data-uid="' + uid + '"]');
-            if (dragEl) dragEl.classList.add('is-dragging');
-            break;
+    function updateLiveSequenceNumbers() {
+      const children = listEl.children;
+      let seq = 1;
+      for (let i = 0; i < children.length; i++) {
+        const ch = children[i];
+        if (ch.classList.contains('hive-placeholder')) {
+          if (drag && drag.cardEl) {
+            const numEl = drag.cardEl.querySelector('.hive-card-num');
+            if (numEl) numEl.textContent = String(seq);
           }
+          seq++;
+        } else if (ch.classList.contains('hive-card') && !ch.classList.contains('is-floating')) {
+          const numEl = ch.querySelector('.hive-card-num');
+          if (numEl) numEl.textContent = String(seq);
+          seq++;
         }
-      });
+      }
+    }
 
-      const endDrag = function (e) {
-        if (draggingUid !== uid || e.pointerId !== dragPointerId) return;
-        draggingUid = null;
-        dragPointerId = null;
-        if (dragEl) {
-          dragEl.classList.remove('is-dragging');
-          dragEl.style.transform = '';
-          dragEl = null;
+    function getPlaceholderIndex() {
+      if (!drag) return -1;
+      const children = listEl.children;
+      let idx = 0;
+      for (let i = 0; i < children.length; i++) {
+        const ch = children[i];
+        if (ch === drag.placeholderEl) return idx;
+        if (ch.classList.contains('hive-card') && !ch.classList.contains('is-floating')) {
+          idx++;
         }
+      }
+      return idx;
+    }
+
+    function cancelActiveDrag() {
+      if (!drag) return;
+      try { listEl.releasePointerCapture(drag.pointerId); } catch (_) {}
+      if (drag.cardEl && drag.cardEl.parentNode) {
+        drag.cardEl.parentNode.removeChild(drag.cardEl);
+      }
+      if (drag.placeholderEl && drag.placeholderEl.parentNode) {
+        drag.placeholderEl.parentNode.removeChild(drag.placeholderEl);
+      }
+      drag = null;
+      listEl.classList.remove('is-reordering');
+    }
+
+    // Event-delegated pointer drag on listEl (pointer capture stays rock-solid!)
+    listEl.addEventListener('pointerdown', function (e) {
+      if (solved || drag) return;
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      const handle = e.target.closest('.hive-card-drag');
+      if (!handle) return;
+      const cardEl = handle.closest('.hive-card');
+      if (!cardEl || !cardEl.dataset.uid) return;
+
+      const uid = cardEl.dataset.uid;
+      const fromIdx = items.findIndex(function (it) { return it.uid === uid; });
+      if (fromIdx === -1) return;
+
+      e.preventDefault();
+
+      const rect = cardEl.getBoundingClientRect();
+      const placeholder = document.createElement('div');
+      placeholder.className = 'hive-placeholder';
+      placeholder.style.height = rect.height + 'px';
+
+      // Insert placeholder right where the card was
+      listEl.insertBefore(placeholder, cardEl);
+
+      // Float the card directly with fixed positioning + GPU transform
+      cardEl.classList.add('is-floating');
+      cardEl.style.position = 'fixed';
+      cardEl.style.left = rect.left + 'px';
+      cardEl.style.top = rect.top + 'px';
+      cardEl.style.width = rect.width + 'px';
+      cardEl.style.height = rect.height + 'px';
+      cardEl.style.margin = '0';
+      cardEl.style.transform = 'translate3d(0, 0, 0) scale(1.02)';
+      document.body.appendChild(cardEl);
+
+      listEl.classList.add('is-reordering');
+
+      drag = {
+        uid: uid,
+        fromIdx: fromIdx,
+        currentIdx: fromIdx,
+        pointerId: e.pointerId,
+        startY: e.clientY,
+        cardEl: cardEl,
+        placeholderEl: placeholder
       };
 
-      handle.addEventListener('pointerup', endDrag);
-      handle.addEventListener('pointercancel', endDrag);
+      try {
+        listEl.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    });
+
+    listEl.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      e.preventDefault();
+
+      const dy = e.clientY - drag.startY;
+      drag.cardEl.style.transform = 'translate3d(0, ' + dy.toFixed(1) + 'px, 0) scale(1.02)';
+
+      // Auto-scroll list when dragging near top/bottom edge
+      const listRect = listEl.getBoundingClientRect();
+      const edgeZone = 42;
+      if (e.clientY < listRect.top + edgeZone) {
+        listEl.scrollTop -= 10;
+      } else if (e.clientY > listRect.bottom - edgeZone) {
+        listEl.scrollTop += 10;
+      }
+
+      // Find target slot by comparing pointer Y against sibling card midpoints
+      const siblings = [];
+      for (let i = 0; i < listEl.children.length; i++) {
+        const ch = listEl.children[i];
+        if (ch.classList.contains('hive-card') && !ch.classList.contains('is-floating')) {
+          siblings.push(ch);
+        }
+      }
+
+      let insertBeforeEl = null;
+      for (let i = 0; i < siblings.length; i++) {
+        const r = siblings[i].getBoundingClientRect();
+        if (e.clientY < r.top + r.height * 0.5) {
+          insertBeforeEl = siblings[i];
+          break;
+        }
+      }
+
+      const prevIdx = drag.currentIdx;
+      if (insertBeforeEl) {
+        if (drag.placeholderEl.nextSibling !== insertBeforeEl) {
+          listEl.insertBefore(drag.placeholderEl, insertBeforeEl);
+        }
+      } else {
+        if (listEl.lastChild !== drag.placeholderEl) {
+          listEl.appendChild(drag.placeholderEl);
+        }
+      }
+
+      const newIdx = getPlaceholderIndex();
+      if (newIdx !== prevIdx) {
+        drag.currentIdx = newIdx;
+        updateLiveSequenceNumbers();
+        if (CB.Audio) CB.Audio.playDragTick();
+      }
+    });
+
+    function finishDrag(e) {
+      if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+      const fromIdx = drag.fromIdx;
+      const toIdx = getPlaceholderIndex();
+      cancelActiveDrag();
+
+      if (toIdx !== -1 && toIdx !== fromIdx) {
+        const moved = items.splice(fromIdx, 1)[0];
+        items.splice(toIdx, 0, moved);
+        clearMarks();
+        hideFeedback();
+        if (onOrderChange) onOrderChange(items);
+      }
+      render();
     }
+
+    listEl.addEventListener('pointerup', finishDrag);
+    listEl.addEventListener('pointercancel', finishDrag);
 
     function render() {
       if (countEl) {
@@ -260,8 +369,6 @@
         card.appendChild(dragZone);
         card.appendChild(actions);
         listEl.appendChild(card);
-
-        attachPointerDrag(card, item.uid);
       });
     }
 

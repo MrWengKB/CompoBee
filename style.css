@@ -453,11 +453,26 @@ body.student-page {
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
-.hive-card.is-dragging {
-  z-index: 20;
+.hive-card.is-floating {
+  z-index: 9999;
+  pointer-events: none;
   border-color: var(--honey-dark);
-  box-shadow: 0 10px 24px rgba(71, 50, 30, 0.2);
-  background: #FFFBF0;
+  box-shadow: 0 14px 30px rgba(71, 50, 30, 0.24);
+  background: #FFFDF5;
+  transition: none !important;
+  will-change: transform;
+}
+
+.hive-placeholder {
+  border: 2px dashed #E5B94C;
+  background: rgba(255, 232, 163, 0.32);
+  border-radius: 14px;
+  flex: 0 0 auto;
+}
+
+.hive-list.is-reordering {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .hive-card.is-wrong {
