@@ -8,12 +8,15 @@
     meta: '找出符合图意的句子并排好顺序',
     biome: 'meadow',
     rows: [
-      { id: 1, correct_text: '一个风和日丽的周末早上，小明和小红一起去公园春游。', wrong_text: '一个乌云密布的冬夜，小明和小红一起去公园春游。' },
-      { id: 2, correct_text: '嫩绿的草地上开满了五颜六色的小野花。', wrong_text: '光秃秃的雪地上结满了厚厚的冰块。' },
-      { id: 2, correct_text: '几只勤劳的小蜜蜂正在花丛间快乐地采蜜。', wrong_text: '几只凶猛的大鲨鱼正在草地上快乐地采蜜。' },
-      { id: 3, correct_text: '小红拿着画板，认真地画下美丽的春景。', wrong_text: '小红闭着眼睛，躺在泥坑里呼呼大睡。' },
-      { id: 3, correct_text: '小明把彩色风筝放上了蓝蓝的天空。', wrong_text: '小明把厚重的棉被挂在了池塘的水底。' },
-      { id: 4, correct_text: '他们欢声笑语，度过了开心又难忘的一天。', wrong_text: '他们垂头丧气，觉得今天无聊透了。' }
+      { id: 1, correct_text: '一个风和日丽的早上，', wrong_text: '一个乌云密布的冬夜，' },
+      { id: 2, correct_text: '小明和小红一起去公园春游。', wrong_text: '小明和小红一起去沙漠探险。' },
+      { id: 3, correct_text: '嫩绿的草地上开满了野花，', wrong_text: '光秃秃的地上结满了冰块，' },
+      { id: 3, correct_text: '勤劳的小蜜蜂在花丛间采蜜，', wrong_text: '凶猛的大鲨鱼在草地上采蜜，' },
+      { id: 4, correct_text: '春天的景色真美啊！', wrong_text: '' },
+      { id: 5, correct_text: '小红拿着画板认真写生，', wrong_text: '小红躺在泥坑里呼呼大睡，' },
+      { id: 5, correct_text: '小明高高放起彩色风筝，', wrong_text: '小明把棉被挂进了池塘里，' },
+      { id: 6, correct_text: '他们度过了开心的一天。', wrong_text: '他们觉得今天无聊透了。' },
+      { id: 0, correct_text: '', wrong_text: '天上突然下起了鹅毛大雪。' }
     ]
   };
 
@@ -207,9 +210,10 @@
   function rowsToCsv(rows) {
     const lines = ['id,correct_text,wrong_text'];
     (rows || []).forEach(function (r, idx) {
+      const idStr = r.correct_text ? (r.id > 0 ? String(r.id) : String(idx + 1)) : '';
       lines.push(
         [
-          r.id != null ? r.id : idx + 1,
+          idStr,
           escapeCsvField(r.correct_text),
           escapeCsvField(r.wrong_text)
         ].join(',')
