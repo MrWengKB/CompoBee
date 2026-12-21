@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教师出题端 · 蜜蜂酿文 CompoBee</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="teacher-page">
+  <div class="teacher-container">
+    <header class="teacher-header">
+      <div class="teacher-brand">
+        <span class="logo-icon" aria-hidden="true">🐝</span>
+        <div>
+          <h1>蜜蜂酿文 · 教师出题端</h1>
+          <p>纯静态一键出题，学生扫码或点链接即可进入看图写话互动游戏</p>
+        </div>
+      </div>
+      <a class="btn-secondary" href="./index.html" target="_blank" rel="noopener">🎮 打开学生试玩页</a>
+    </header>
+
+    <section class="teacher-notice">
+      <strong>🖼️ 关于作文图片展示的说明：</strong>
+      本应用采用纯静态零后端架构，<strong>无需上传作文图片</strong>。学生端界面会常驻“请观察老师展示的图片”提示——请老师在课堂大屏投影作文主题图，或在线上发布作业时，将作文图片随下方生成的作业链接 / 二维码一并发送给学生。
+    </section>
+
+    <!-- Step 1: Homework Metadata -->
+    <section class="teacher-card">
+      <h2>1. 填写作业信息</h2>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="input-title">作业标题（必填）</label>
+          <input type="text" id="input-title" placeholder="例如：春游、帮妈妈做家务" value="春游">
+        </div>
+        <div class="form-field">
+          <label for="input-meta">附加说明 / 班级提示（可选）</label>
+          <input type="text" id="input-meta" placeholder="例如：二（1）班周末作业">
+        </div>
+        <div class="form-field">
+          <label for="select-biome">默认花园场景（学生也可自由切换）</label>
+          <select id="select-biome">
+            <option value="auto">🎲 随机场景</option>
+            <option value="meadow" selected>🌿 晨露草原</option>
+            <option value="sakura">🌸 樱花丘陵</option>
+            <option value="beach">🏖️ 暖阳沙滩</option>
+            <option value="forest">🌲 秘境森林</option>
+            <option value="mountain">⛰️ 云端山地</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: CSV Import & Preview -->
+    <section class="teacher-card">
+      <h2>2. 导入或编辑句子数据（CSV）</h2>
+      <div class="csv-toolbar">
+        <button type="button" class="btn-secondary" id="btn-download-tpl">⬇️ 下载 CSV 模板</button>
+        <label class="btn-secondary" for="input-csv-file">📂 导入 CSV 文件</label>
+        <input type="file" id="input-csv-file" accept=".csv,text/csv,text/plain" class="hidden">
+        <button type="button" class="btn-secondary" id="btn-load-sample">✨ 填入《春游》示例</button>
+      </div>
+
+      <textarea id="csv-editor" class="csv-textarea" spellcheck="false" placeholder="id,correct_text,wrong_text&#10;1,一个风和日丽的早上,一个乌云密布的早上"></textarea>
+
+      <div id="validation-box" class="validation-box hidden"></div>
+      <div id="preview-wrap" class="preview-table-wrap hidden"></div>
+    </section>
+
+    <!-- Step 3: Generate Share Link & QR Code -->
+    <section class="teacher-card">
+      <h2>3. 生成学生专属作业链接与二维码</h2>
+      <button type="button" class="btn-primary" id="btn-generate" style="max-width: 280px;">🍯 生成作业链接与二维码</button>
+
+      <div id="share-result" class="share-result hidden">
+        <div class="share-link-box">
+          <label for="share-url-input" style="font-size: 0.88rem; font-weight: 700; color: var(--ink-soft);">学生游玩链接（不含教师端入口，防剧透）</label>
+          <input type="text" id="share-url-input" class="share-url-input" readonly>
+          <div class="csv-toolbar" style="margin-bottom: 0;">
+            <button type="button" class="btn-secondary" id="btn-copy-link">📋 复制链接</button>
+            <a class="btn-secondary" id="btn-open-preview" href="#" target="_blank" rel="noopener">🚀 预览学生端</a>
+          </div>
+          <p id="link-stats" style="font-size: 0.82rem; color: var(--ink-soft);"></p>
+        </div>
+        <div class="qr-box">
+          <div id="qr-container"></div>
+          <div class="qr-caption">微信 / 平板扫码即玩</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="./js/csvParser.js"></script>
+  <script src="./js/codec.js"></script>
+  <script src="./teacher.js"></script>
+</body>
+</html>

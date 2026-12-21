@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>蜜蜂酿文 · CompoBee</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="student-page">
+  <div class="app-shell">
+    <!-- Left / Center Open Map Stage (72%) -->
+    <main class="map-stage" id="map-stage">
+      <canvas class="map-canvas bg-canvas" id="bg-canvas"></canvas>
+      <div class="cards-layer" id="cards-layer"></div>
+      <canvas class="map-canvas fx-canvas" id="fx-canvas"></canvas>
+
+      <!-- Top-Left Title & Teacher Picture Reminder -->
+      <div class="hud-top-left">
+        <div class="title-pill">
+          <span class="bee-badge" aria-hidden="true">🐝</span>
+          <h1 id="hw-title">蜜蜂酿文</h1>
+        </div>
+        <div class="picture-reminder" id="picture-reminder">
+          <span aria-hidden="true">🖼️</span>
+          <span id="reminder-text">请观察老师展示的图片，靠近句子再点击蓝花或红花</span>
+        </div>
+      </div>
+
+      <!-- Top-Right Controls -->
+      <div class="hud-top-right">
+        <button type="button" class="hud-btn hud-control" id="btn-biome" title="切换地图场景">🌿 草原</button>
+        <button type="button" class="hud-btn hud-control" id="btn-undo" disabled title="撤回上一步操作">↩️ 撤回</button>
+        <button type="button" class="hud-btn hud-control" id="btn-mute" title="开关音乐与音效">🔊 声音</button>
+        <button type="button" class="hud-btn hud-control" id="btn-reset" title="重新开始本关">🔄 重玩</button>
+      </div>
+
+      <!-- Bottom-Left Minimap (Auto for larger maps) & Touch Joystick -->
+      <div class="hud-bottom-left">
+        <div class="minimap-wrap hidden" id="minimap-wrap">
+          <div class="minimap-label">🗺️ 花园雷达</div>
+          <canvas id="minimap-canvas" width="148" height="102"></canvas>
+        </div>
+        <div class="joystick-base" id="joystick-base" aria-label="虚拟摇杆">
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+      </div>
+
+      <div class="controls-tip">WASD / 方向键 / 点击地图自由飞行 · 可直接飞越树木和石头</div>
+    </main>
+
+    <!-- Right Hive Sorting Panel (28%) -->
+    <aside class="hive-panel" aria-label="蜂巢排序栏">
+      <div class="hive-header">
+        <h2>🍯 我的作文</h2>
+        <span class="hive-count" id="hive-count">已选 0 / 0 句</span>
+      </div>
+
+      <div class="hive-list" id="hive-list"></div>
+      <div class="victory-essay hidden" id="victory-essay"></div>
+      <div class="hive-feedback" id="hive-feedback" role="status" aria-live="polite"></div>
+
+      <div class="hive-footer">
+        <button type="button" class="btn-primary" id="btn-confirm">确定提交</button>
+      </div>
+    </aside>
+  </div>
+
+  <script src="./js/csvParser.js"></script>
+  <script src="./js/codec.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/checker.js"></script>
+  <script src="./js/mapEngine.js"></script>
+  <script src="./js/hivePanel.js"></script>
+  <script src="./script.js"></script>
+</body>
+</html>
