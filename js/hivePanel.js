@@ -115,9 +115,30 @@
       listEl.classList.add('hidden');
       essayEl.classList.remove('hidden');
       const fullText = items.map(function (it) { return it.text; }).join('');
+      const canSpeak = !!(CB.Audio && CB.Audio.canSpeak());
       essayEl.innerHTML =
-        '<div class="victory-badge">🍯 酿蜜成功 · 满分作文 🐝</div>' +
+        '<div class="victory-head">' +
+          '<div class="victory-badge">🍯 酿蜜成功 · 满分作文 🐝</div>' +
+          (canSpeak ? '<button type="button" class="victory-speak-btn" id="btn-speak-essay">🔊 朗读全文</button>' : '') +
+        '</div>' +
         '<div class="victory-essay-body">' + escapeHtml(fullText) + '</div>';
+      if (canSpeak) {
+        const speakAllBtn = essayEl.querySelector('#btn-speak-essay');
+        if (speakAllBtn) {
+          speakAllBtn.addEventListener('click', function () {
+            if (speakAllBtn.classList.contains('is-speaking')) {
+              CB.Audio.stopSpeak();
+              return;
+            }
+            speakAllBtn.classList.add('is-speaking');
+            speakAllBtn.textContent = '⏹️ 停止朗读';
+            CB.Audio.speak(fullText, function () {
+              speakAllBtn.classList.remove('is-speaking');
+              speakAllBtn.textContent = '🔊 朗读全文';
+            });
+          });
+        }
+      }
       if (confirmBtn) confirmBtn.disabled = true;
     }
 
@@ -337,6 +358,25 @@
 
         const actions = document.createElement('div');
         actions.className = 'hive-card-actions';
+
+        if (CB.Audio && CB.Audio.canSpeak()) {
+          const speakBtn = document.createElement('button');
+          speakBtn.type = 'button';
+          speakBtn.className = 'hive-mini-btn hive-speak-btn';
+          speakBtn.textContent = '🔊';
+          speakBtn.title = '朗读这句';
+          speakBtn.addEventListener('click', function () {
+            if (speakBtn.classList.contains('is-speaking')) {
+              CB.Audio.stopSpeak();
+              return;
+            }
+            speakBtn.classList.add('is-speaking');
+            CB.Audio.speak(item.text, function () {
+              speakBtn.classList.remove('is-speaking');
+            });
+          });
+          actions.appendChild(speakBtn);
+        }
 
         const upBtn = document.createElement('button');
         upBtn.type = 'button';

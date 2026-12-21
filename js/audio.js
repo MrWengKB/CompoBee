@@ -21,6 +21,45 @@
   let bgmIntervalTimer = null;
   let bgmWaitingUnlock = false;
 
+  // Web Speech API (TTS) state
+  let cachedZhVoice = null;
+  let activeSpeakCleanup = null;
+  let speakSafetyTimer = null;
+
+  function pickZhVoice() {
+    if (!global.speechSynthesis || typeof global.speechSynthesis.getVoices !== 'function') return null;
+    const voices = global.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+
+    const zhVoices = voices.filter(function (v) {
+      return /^zh([-_]|$)/i.test(v.lang || '');
+    });
+    if (!zhVoices.length) return null;
+
+    // Prefer zh-CN / zh-SG natural/enhanced voices
+    const preferred = zhVoices.find(function (v) {
+      return /zh[-_](CN|SG)/i.test(v.lang) && /tingting|xiaoxiao|yunxi|google|natural|enhanced|premium/i.test(v.name || '');
+    }) || zhVoices.find(function (v) {
+      return /zh[-_](CN|SG)/i.test(v.lang);
+    }) || zhVoices[0];
+
+    cachedZhVoice = preferred;
+    return preferred;
+  }
+
+  if (global.speechSynthesis && typeof global.speechSynthesis.addEventListener === 'function') {
+    global.speechSynthesis.addEventListener('voiceschanged', pickZhVoice);
+  }
+
+  function setBgmDucking(ducked) {
+    const vol = ducked ? 0.035 : BGM_VOLUME;
+    if (bgmGain) {
+      bgmGain.gain.value = vol;
+    } else if (bgmEl) {
+      bgmEl.volume = vol;
+    }
+  }
+
   function ensureContext() {
     if (muted) return null;
     if (!ctx) {
@@ -244,6 +283,76 @@
       notes.forEach(function (n, idx) {
         playTone(n, idx === 4 ? 0.45 : 0.18, 'triangle', 0.13, delays[idx]);
       });
+    },
+
+    canSpeak: function () {
+      return !!(global.speechSynthesis && typeof global.SpeechSynthesisUtterance === 'function');
+    },
+
+    stopSpeak: function () {
+      if (speakSafetyTimer !== null) {
+        clearTimeout(speakSafetyTimer);
+        speakSafetyTimer = null;
+      }
+      if (activeSpeakCleanup) {
+        const fn = activeSpeakCleanup;
+        activeSpeakCleanup = null;
+        fn();
+      }
+      setBgmDucking(false);
+      if (global.speechSynthesis) {
+        try { global.speechSynthesis.cancel(); } catch (_) {}
+      }
+    },
+
+    speak: function (text, onEnd) {
+      if (!AudioCtrl.canSpeak()) return false;
+      const clean = String(text || '').trim();
+      if (!clean) return false;
+
+      AudioCtrl.stopSpeak();
+
+      const utter = new global.SpeechSynthesisUtterance(clean);
+      const voice = cachedZhVoice || pickZhVoice();
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang || 'zh-CN';
+      } else {
+        utter.lang = 'zh-CN';
+      }
+      utter.rate = 0.88;
+      utter.pitch = 1.03;
+      utter.volume = 1.0;
+
+      let finished = false;
+      const done = function () {
+        if (finished) return;
+        finished = true;
+        if (speakSafetyTimer !== null) {
+          clearTimeout(speakSafetyTimer);
+          speakSafetyTimer = null;
+        }
+        if (activeSpeakCleanup === done) {
+          activeSpeakCleanup = null;
+        }
+        setBgmDucking(false);
+        if (typeof onEnd === 'function') onEnd();
+      };
+
+      activeSpeakCleanup = done;
+      utter.onend = done;
+      utter.onerror = done;
+
+      setBgmDucking(true);
+      try {
+        global.speechSynthesis.speak(utter);
+        // Safety fallback in case mobile Safari skips onend
+        speakSafetyTimer = setTimeout(done, Math.max(4000, clean.length * 420 + 2000));
+        return true;
+      } catch (_) {
+        done();
+        return false;
+      }
     }
   };
 

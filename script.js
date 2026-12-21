@@ -80,6 +80,7 @@
   }
 
   function startLevel(hw) {
+    if (CB.Audio && CB.Audio.stopSpeak) CB.Audio.stopSpeak();
     currentHomework = hw;
     undoStack = [];
     updateUndoButton();
