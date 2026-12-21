@@ -1490,6 +1490,7 @@
         return;
       }
       if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      e.preventDefault();
       const rect = stageEl.getBoundingClientRect();
       pointerScreenX = e.clientX - rect.left;
       pointerScreenY = e.clientY - rect.top;

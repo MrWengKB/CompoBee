@@ -39,6 +39,12 @@ body.student-page {
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.student-page * {
+  -webkit-tap-highlight-color: transparent;
 }
 
 .app-shell {
