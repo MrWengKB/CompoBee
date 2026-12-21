@@ -17,6 +17,7 @@
   const btnBiome = document.getElementById('btn-biome');
   const btnUndo = document.getElementById('btn-undo');
   const btnMute = document.getElementById('btn-mute');
+  const btnTts = document.getElementById('btn-tts');
   const btnReset = document.getElementById('btn-reset');
 
   const hiveListEl = document.getElementById('hive-list');
@@ -73,6 +74,18 @@
     btnMute.textContent = muted ? '🔇 已静音' : '🔊 声音';
   }
 
+  function updateTtsButton() {
+    if (!btnTts) return;
+    if (!CB.Audio.isTtsAllowed()) {
+      btnTts.classList.add('hidden');
+      return;
+    }
+    btnTts.classList.remove('hidden');
+    const on = CB.Audio.isTtsEnabled();
+    btnTts.textContent = on ? '🗣️ 朗读开' : '🗣️ 朗读关';
+    btnTts.classList.toggle('is-off', !on);
+  }
+
   function updateBiomeButton(biome) {
     btnBiome.textContent = biome.icon + ' ' + biome.name;
     const idx = CB.MapEngine.BIOMES.findIndex(function (b) { return b.id === biome.id; });
@@ -81,6 +94,8 @@
 
   function startLevel(hw) {
     if (CB.Audio && CB.Audio.stopSpeak) CB.Audio.stopSpeak();
+    CB.Audio.setTtsAllowed(hw.allowTts !== false);
+    updateTtsButton();
     currentHomework = hw;
     undoStack = [];
     updateUndoButton();
@@ -120,6 +135,13 @@
     CB.Audio.toggleMute();
     updateMuteButton();
   });
+
+  if (btnTts) {
+    btnTts.addEventListener('click', function () {
+      CB.Audio.toggleTts();
+      updateTtsButton();
+    });
+  }
 
   btnBiome.addEventListener('click', function () {
     const biomes = CB.MapEngine.BIOMES;

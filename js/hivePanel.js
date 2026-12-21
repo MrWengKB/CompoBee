@@ -115,29 +115,16 @@
       listEl.classList.add('hidden');
       essayEl.classList.remove('hidden');
       const fullText = items.map(function (it) { return it.text; }).join('');
-      const canSpeak = !!(CB.Audio && CB.Audio.canSpeak());
       essayEl.innerHTML =
-        '<div class="victory-head">' +
-          '<div class="victory-badge">🍯 酿蜜成功 · 满分作文 🐝</div>' +
-          (canSpeak ? '<button type="button" class="victory-speak-btn" id="btn-speak-essay">🔊 朗读全文</button>' : '') +
-        '</div>' +
-        '<div class="victory-essay-body">' + escapeHtml(fullText) + '</div>';
-      if (canSpeak) {
-        const speakAllBtn = essayEl.querySelector('#btn-speak-essay');
-        if (speakAllBtn) {
-          speakAllBtn.addEventListener('click', function () {
-            if (speakAllBtn.classList.contains('is-speaking')) {
-              CB.Audio.stopSpeak();
-              return;
-            }
-            speakAllBtn.classList.add('is-speaking');
-            speakAllBtn.textContent = '⏹️ 停止朗读';
-            CB.Audio.speak(fullText, function () {
-              speakAllBtn.classList.remove('is-speaking');
-              speakAllBtn.textContent = '🔊 朗读全文';
-            });
-          });
-        }
+        '<div class="victory-badge">🍯 酿蜜成功 · 满分作文 🐝</div>' +
+        '<div class="victory-essay-body" title="点击朗读全文">' + escapeHtml(fullText) + '</div>';
+      const bodyEl = essayEl.querySelector('.victory-essay-body');
+      if (bodyEl) {
+        bodyEl.addEventListener('click', function () {
+          if (CB.Audio && CB.Audio.speakIfEnabled) {
+            CB.Audio.speakIfEnabled(fullText);
+          }
+        });
       }
       if (confirmBtn) confirmBtn.disabled = true;
     }
@@ -234,10 +221,13 @@
 
       drag = {
         uid: uid,
+        text: items[fromIdx].text,
         fromIdx: fromIdx,
         currentIdx: fromIdx,
         pointerId: e.pointerId,
+        startX: e.clientX,
         startY: e.clientY,
+        moved: false,
         cardEl: cardEl,
         placeholderEl: placeholder
       };
@@ -251,7 +241,11 @@
       if (!drag || e.pointerId !== drag.pointerId) return;
       e.preventDefault();
 
+      const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(dx, dy) > 6) {
+        drag.moved = true;
+      }
       drag.cardEl.style.transform = 'translate3d(0, ' + dy.toFixed(1) + 'px, 0) scale(1.02)';
 
       // Auto-scroll list when dragging near top/bottom edge
@@ -304,6 +298,8 @@
       if (!drag || (e && e.pointerId !== drag.pointerId)) return;
       const fromIdx = drag.fromIdx;
       const toIdx = getPlaceholderIndex();
+      const wasClick = !drag.moved;
+      const clickedText = drag.text;
       cancelActiveDrag();
 
       if (toIdx !== -1 && toIdx !== fromIdx) {
@@ -312,6 +308,8 @@
         clearMarks();
         hideFeedback();
         if (onOrderChange) onOrderChange(items);
+      } else if (wasClick && CB.Audio && CB.Audio.speakIfEnabled) {
+        CB.Audio.speakIfEnabled(clickedText);
       }
       render();
     }
@@ -358,25 +356,6 @@
 
         const actions = document.createElement('div');
         actions.className = 'hive-card-actions';
-
-        if (CB.Audio && CB.Audio.canSpeak()) {
-          const speakBtn = document.createElement('button');
-          speakBtn.type = 'button';
-          speakBtn.className = 'hive-mini-btn hive-speak-btn';
-          speakBtn.textContent = '🔊';
-          speakBtn.title = '朗读这句';
-          speakBtn.addEventListener('click', function () {
-            if (speakBtn.classList.contains('is-speaking')) {
-              CB.Audio.stopSpeak();
-              return;
-            }
-            speakBtn.classList.add('is-speaking');
-            CB.Audio.speak(item.text, function () {
-              speakBtn.classList.remove('is-speaking');
-            });
-          });
-          actions.appendChild(speakBtn);
-        }
 
         const upBtn = document.createElement('button');
         upBtn.type = 'button';

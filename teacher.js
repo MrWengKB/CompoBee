@@ -6,6 +6,7 @@
   const inputTitle = document.getElementById('input-title');
   const inputMeta = document.getElementById('input-meta');
   const selectBiome = document.getElementById('select-biome');
+  const selectTts = document.getElementById('select-tts');
   const btnDownloadTpl = document.getElementById('btn-download-tpl');
   const inputCsvFile = document.getElementById('input-csv-file');
   const btnLoadSample = document.getElementById('btn-load-sample');
@@ -159,10 +160,12 @@
       return;
     }
 
+    const allowTts = !selectTts || selectTts.value !== '0';
     const hw = {
       title: (inputTitle.value || '').trim() || '看图写话',
       meta: (inputMeta.value || '').trim(),
       biome: selectBiome.value || 'auto',
+      allowTts: allowTts,
       rows: lastParsed.rows
     };
 
@@ -174,7 +177,8 @@
 
       shareUrlInput.value = finalUrl;
       btnOpenPreview.href = finalUrl;
-      linkStats.textContent = '链接长度：' + finalUrl.length + ' 字符 · 含 ' + lastParsed.correctCount + ' 条正确句、' + lastParsed.wrongCount + ' 条干扰句（纯静态压缩，永久有效）';
+      const ttsLabel = allowTts ? '允许朗读' : '禁止朗读';
+      linkStats.textContent = '链接长度：' + finalUrl.length + ' 字符 · 含 ' + lastParsed.correctCount + ' 条正确句、' + lastParsed.wrongCount + ' 条干扰句 · ' + ttsLabel + '（纯静态压缩，永久有效）';
       shareResult.classList.remove('hidden');
       renderQrCode(finalUrl);
     } catch (err) {

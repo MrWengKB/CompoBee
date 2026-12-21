@@ -432,7 +432,6 @@
 
     function renderDomCards() {
       cardsLayer.innerHTML = '';
-      const ttsAvailable = !!(CB.Audio && CB.Audio.canSpeak());
 
       nodes.forEach(function (node) {
         const wrap = document.createElement('div');
@@ -449,37 +448,9 @@
         blueBtn.setAttribute('aria-label', '蓝花：保留并采集这句');
         blueBtn.innerHTML = createFlowerSvg('blue');
 
-        const centerCol = document.createElement('div');
-        centerCol.className = 'sentence-body';
-
         const textBox = document.createElement('div');
         textBox.className = 'sentence-scroll';
         textBox.textContent = node.text;
-        centerCol.appendChild(textBox);
-
-        if (ttsAvailable) {
-          const speakBtn = document.createElement('button');
-          speakBtn.type = 'button';
-          speakBtn.className = 'speak-btn';
-          speakBtn.title = '朗读这句';
-          speakBtn.setAttribute('aria-label', '朗读这句');
-          speakBtn.innerHTML = '<span aria-hidden="true">🔊</span>';
-          speakBtn.addEventListener('pointerdown', function (e) {
-            e.stopPropagation();
-          });
-          speakBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            if (speakBtn.classList.contains('is-speaking')) {
-              CB.Audio.stopSpeak();
-              return;
-            }
-            speakBtn.classList.add('is-speaking');
-            CB.Audio.speak(node.text, function () {
-              speakBtn.classList.remove('is-speaking');
-            });
-          });
-          centerCol.appendChild(speakBtn);
-        }
 
         const redBtn = document.createElement('button');
         redBtn.type = 'button';
@@ -523,16 +494,19 @@
         blueBtn.addEventListener('click', function (e) { handleFlowerClick('collect', e); });
         redBtn.addEventListener('click', function (e) { handleFlowerClick('discard', e); });
 
-        // Clicking card body flies bee there
+        // Clicking card body flies bee there and reads aloud if TTS is enabled
         textBox.addEventListener('click', function (e) {
           e.stopPropagation();
           if (node.status !== 'active') return;
           tapTarget = { x: node.x, y: node.y };
           tapRipple = { x: node.x, y: node.y, life: 1.0 };
+          if (CB.Audio && CB.Audio.speakIfEnabled) {
+            CB.Audio.speakIfEnabled(node.text);
+          }
         });
 
         wrap.appendChild(blueBtn);
-        wrap.appendChild(centerCol);
+        wrap.appendChild(textBox);
         wrap.appendChild(redBtn);
         cardsLayer.appendChild(wrap);
         node.el = wrap;
@@ -1516,7 +1490,7 @@
     }
 
     function onStagePointerDown(e) {
-      if (e.target.closest('.flower-btn') || e.target.closest('.speak-btn') || e.target.closest('.hud-control') || e.target.closest('.joystick-base')) {
+      if (e.target.closest('.flower-btn') || e.target.closest('.hud-control') || e.target.closest('.joystick-base')) {
         return;
       }
       if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;

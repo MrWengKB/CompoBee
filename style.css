@@ -185,6 +185,11 @@ body.student-page {
   cursor: not-allowed;
 }
 
+.hud-btn.is-off {
+  opacity: 0.72;
+  color: var(--ink-soft);
+}
+
 /* Bottom-Left Minimap & Touch Joystick */
 .hud-bottom-left {
   position: absolute;
@@ -293,48 +298,6 @@ body.student-page {
   pointer-events: none;
 }
 
-.sentence-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.speak-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 24px;
-  border-radius: 999px;
-  border: 1.5px solid #DFC58E;
-  background: rgba(255, 251, 240, 0.94);
-  font-size: 0.82rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(52, 38, 22, 0.14);
-  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
-}
-
-.speak-btn:hover {
-  transform: scale(1.1);
-  background: #FFF3CC;
-  border-color: #E3A72F;
-}
-
-.speak-btn.is-speaking,
-.hive-speak-btn.is-speaking,
-.victory-speak-btn.is-speaking {
-  background: #FFE58F;
-  border-color: #D48E10;
-  animation: speakPulse 0.9s ease-in-out infinite;
-}
-
-@keyframes speakPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.12); }
-}
-
 .sentence-scroll {
   background: rgba(255, 253, 246, 0.96);
   border: 2.5px solid #D9C39A;
@@ -354,49 +317,7 @@ body.student-page {
   z-index: 4;
 }
 
-.sentence-node.in-range .sentence-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.speak-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 24px;
-  border-radius: 999px;
-  border: 1.5px solid #DFC58E;
-  background: rgba(255, 251, 240, 0.94);
-  font-size: 0.82rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(52, 38, 22, 0.14);
-  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
-}
-
-.speak-btn:hover {
-  transform: scale(1.1);
-  background: #FFF3CC;
-  border-color: #E3A72F;
-}
-
-.speak-btn.is-speaking,
-.hive-speak-btn.is-speaking,
-.victory-speak-btn.is-speaking {
-  background: #FFE58F;
-  border-color: #D48E10;
-  animation: speakPulse 0.9s ease-in-out infinite;
-}
-
-@keyframes speakPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.12); }
-}
-
-.sentence-scroll {
+.sentence-node.in-range .sentence-scroll {
   border-color: #F3B32A;
   box-shadow: 0 0 0 4px rgba(255, 214, 92, 0.42), 0 8px 20px rgba(52, 38, 22, 0.22);
   transform: translateY(-2px);
@@ -679,15 +600,6 @@ body.student-page {
   box-shadow: 0 6px 18px rgba(76, 168, 100, 0.15);
 }
 
-.victory-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
 .victory-badge {
   display: inline-block;
   background: #E7F9EC;
@@ -697,21 +609,7 @@ body.student-page {
   padding: 5px 12px;
   font-size: 0.88rem;
   font-weight: 800;
-}
-
-.victory-speak-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: #FFF6DC;
-  border: 1.5px solid #E5BE66;
-  border-radius: 999px;
-  padding: 5px 11px;
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--ink);
-  cursor: pointer;
+  margin-bottom: 14px;
 }
 
 .victory-essay-body {
@@ -720,6 +618,7 @@ body.student-page {
   color: #2B1F14;
   text-indent: 2em;
   font-weight: 500;
+  cursor: pointer;
 }
 
 /* Feedback Banner */

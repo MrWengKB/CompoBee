@@ -7,11 +7,17 @@
   const BGM_VOLUME = 0.16;
   const BGM_INTERVAL_MS = 5000;
   const STORAGE_MUTE_KEY = 'compobee_muted_v1';
+  const STORAGE_TTS_KEY = 'compobee_tts_v1';
 
   let ctx = null;
   let muted = false;
+  let ttsAllowed = true;
+  let ttsEnabled = true;
   try {
     muted = global.localStorage && global.localStorage.getItem(STORAGE_MUTE_KEY) === '1';
+    if (global.localStorage && global.localStorage.getItem(STORAGE_TTS_KEY) === '0') {
+      ttsEnabled = false;
+    }
   } catch (_) {}
 
   let bgmEl = null;
@@ -287,6 +293,44 @@
 
     canSpeak: function () {
       return !!(global.speechSynthesis && typeof global.SpeechSynthesisUtterance === 'function');
+    },
+
+    isTtsAllowed: function () {
+      return ttsAllowed && AudioCtrl.canSpeak();
+    },
+
+    setTtsAllowed: function (val) {
+      ttsAllowed = val !== false;
+      if (!ttsAllowed) {
+        AudioCtrl.stopSpeak();
+      }
+    },
+
+    isTtsEnabled: function () {
+      return ttsAllowed && ttsEnabled && AudioCtrl.canSpeak();
+    },
+
+    setTtsEnabled: function (val) {
+      ttsEnabled = !!val;
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem(STORAGE_TTS_KEY, ttsEnabled ? '1' : '0');
+        }
+      } catch (_) {}
+      if (!ttsEnabled) {
+        AudioCtrl.stopSpeak();
+      }
+    },
+
+    toggleTts: function () {
+      if (!ttsAllowed) return false;
+      AudioCtrl.setTtsEnabled(!ttsEnabled);
+      return AudioCtrl.isTtsEnabled();
+    },
+
+    speakIfEnabled: function (text, onEnd) {
+      if (!AudioCtrl.isTtsEnabled()) return false;
+      return AudioCtrl.speak(text, onEnd);
     },
 
     stopSpeak: function () {

@@ -73,6 +73,9 @@
     if (!isStrictSeq) {
       compact.g = ids;
     }
+    if (hw.allowTts === false) {
+      compact.s = 0;
+    }
 
     const jsonBytes = new TextEncoder().encode(JSON.stringify(compact));
     const compressed = await deflateRaw(jsonBytes);
@@ -105,6 +108,7 @@
       title: obj.t || '看图写话',
       meta: obj.m || '',
       biome: obj.b || 'auto',
+      allowTts: obj.s !== 0,
       rows: obj.r.map(function (pair, idx) {
         const correctText = String(pair[0] || '');
         const wrongText = String(pair[1] || '');
