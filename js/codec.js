@@ -51,18 +51,28 @@
 
   /**
    * Encode homework payload into a compact URL-safe token.
-   * Compact format: { v: 1, t: title, m: meta, b: biome, r: [[correct, wrong], ...] }
+   * Compact format: { v: 1, t: title, m: meta, b: biome, r: [[correct, wrong], ...], g?: [1,2,2,...] }
    */
   async function encodeHomework(hw) {
+    const rows = hw.rows || [];
+    const ids = rows.map(function (row, idx) {
+      return Number.isInteger(row.id) && row.id > 0 ? row.id : (idx + 1);
+    });
+    const isStrictSeq = ids.every(function (id, idx) { return id === idx + 1; });
+
     const compact = {
       v: 1,
       t: (hw.title || '看图写话').trim(),
       m: (hw.meta || '').trim(),
       b: hw.biome || 'auto',
-      r: (hw.rows || []).map(function (row) {
+      r: rows.map(function (row) {
         return [row.correct_text, row.wrong_text];
       })
     };
+    if (!isStrictSeq) {
+      compact.g = ids;
+    }
+
     const jsonBytes = new TextEncoder().encode(JSON.stringify(compact));
     const compressed = await deflateRaw(jsonBytes);
     if (compressed && compressed.length < jsonBytes.length) {
@@ -89,13 +99,15 @@
     if (!obj || !Array.isArray(obj.r) || obj.r.length === 0) {
       throw new Error('作业数据格式无效');
     }
+    const groups = Array.isArray(obj.g) ? obj.g : null;
     return {
       title: obj.t || '看图写话',
       meta: obj.m || '',
       biome: obj.b || 'auto',
       rows: obj.r.map(function (pair, idx) {
+        const gId = groups && Number.isInteger(groups[idx]) && groups[idx] > 0 ? groups[idx] : (idx + 1);
         return {
-          id: idx + 1,
+          id: gId,
           correct_text: String(pair[0] || ''),
           wrong_text: String(pair[1] || '')
         };

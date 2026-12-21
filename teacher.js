@@ -54,22 +54,28 @@
       return;
     }
 
+    const idCounts = res.idCounts || {};
+    const parallelGroupCount = Object.keys(idCounts).filter(function (k) { return idCounts[k] > 1; }).length;
+    const parallelText = parallelGroupCount > 0 ? '，其中包含 ' + parallelGroupCount + ' 组可互换顺序的并列句' : '';
+
     if (res.warnings.length > 0) {
       validationBox.className = 'validation-box is-warn';
       validationBox.innerHTML =
-        '<strong>校验通过（共 ' + res.rows.length + ' 组句子，地图将生成 ' + (res.rows.length * 2) + ' 张卡片），但有如下提示：</strong><ul>' +
+        '<strong>校验通过（共 ' + res.rows.length + ' 组句子，地图将生成 ' + (res.rows.length * 2) + ' 张卡片' + parallelText + '），但有如下提示：</strong><ul>' +
         res.warnings.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') +
         '</ul>';
     } else {
       validationBox.className = 'validation-box is-ok';
-      validationBox.textContent = '✅ 校验通过！共解析 ' + res.rows.length + ' 组句子（地图上将随机散布 ' + (res.rows.length * 2) + ' 张句子卡片）。';
+      validationBox.textContent = '✅ 校验通过！共解析 ' + res.rows.length + ' 组句子（地图上将随机散布 ' + (res.rows.length * 2) + ' 张句子卡片' + parallelText + '）。';
     }
 
     // Render preview table
     const rowsHtml = res.rows.map(function (r) {
+      const isParallel = (idCounts[r.id] || 0) > 1;
+      const badge = isParallel ? '<span class="parallel-badge">并列</span>' : '';
       return (
         '<tr>' +
-        '<td class="col-id">' + r.id + '</td>' +
+        '<td class="col-id">' + r.id + badge + '</td>' +
         '<td>' + escapeHtml(r.correct_text) + '</td>' +
         '<td>' + escapeHtml(r.wrong_text) + '</td>' +
         '</tr>'

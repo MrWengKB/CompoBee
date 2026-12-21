@@ -10,10 +10,10 @@
     rows: [
       { id: 1, correct_text: '一个风和日丽的周末早上，小明和小红一起去公园春游。', wrong_text: '一个乌云密布的冬夜，小明和小红一起去公园春游。' },
       { id: 2, correct_text: '嫩绿的草地上开满了五颜六色的小野花。', wrong_text: '光秃秃的雪地上结满了厚厚的冰块。' },
-      { id: 3, correct_text: '几只勤劳的小蜜蜂正在花丛间快乐地采蜜。', wrong_text: '几只凶猛的大鲨鱼正在草地上快乐地采蜜。' },
-      { id: 4, correct_text: '小红拿着画板，认真地画下美丽的春景。', wrong_text: '小红闭着眼睛，躺在泥坑里呼呼大睡。' },
-      { id: 5, correct_text: '小明把彩色风筝放上了蓝蓝的天空。', wrong_text: '小明把厚重的棉被挂在了池塘的水底。' },
-      { id: 6, correct_text: '他们欢声笑语，度过了开心又难忘的一天。', wrong_text: '他们垂头丧气，觉得今天无聊透了。' }
+      { id: 2, correct_text: '几只勤劳的小蜜蜂正在花丛间快乐地采蜜。', wrong_text: '几只凶猛的大鲨鱼正在草地上快乐地采蜜。' },
+      { id: 3, correct_text: '小红拿着画板，认真地画下美丽的春景。', wrong_text: '小红闭着眼睛，躺在泥坑里呼呼大睡。' },
+      { id: 3, correct_text: '小明把彩色风筝放上了蓝蓝的天空。', wrong_text: '小明把厚重的棉被挂在了池塘的水底。' },
+      { id: 4, correct_text: '他们欢声笑语，度过了开心又难忘的一天。', wrong_text: '他们垂头丧气，觉得今天无聊透了。' }
     ]
   };
 
@@ -94,7 +94,7 @@
     }
 
     const parsed = [];
-    const seenIds = new Set();
+    const idCounts = {};
 
     for (let i = startIdx; i < raw.length; i++) {
       const lineNo = i + 1;
@@ -111,10 +111,8 @@
 
       if (!Number.isInteger(idNum) || idNum <= 0) {
         errors.push('第 ' + lineNo + ' 行的序号 "' + idRaw + '" 必须是正整数。');
-      } else if (seenIds.has(idNum)) {
-        errors.push('第 ' + lineNo + ' 行的序号 ' + idNum + ' 重复了。');
       } else {
-        seenIds.add(idNum);
+        idCounts[idNum] = (idCounts[idNum] || 0) + 1;
       }
 
       if (!correctText) {
@@ -136,6 +134,7 @@
 
       parsed.push({
         id: idNum,
+        _origIdx: parsed.length,
         correct_text: correctText,
         wrong_text: wrongText
       });
@@ -147,20 +146,32 @@
       warnings.push('当前共有 ' + parsed.length + ' 组句子（地图上共 ' + (parsed.length * 2) + ' 张卡片），建议控制在 12 组以内，体验最佳。');
     }
 
-    // Check consecutive 1..N
+    // Check consecutive unique IDs 1..K (duplicate IDs are allowed to denote parallel/interchangeable sentences)
     if (errors.length === 0) {
-      parsed.sort(function (a, b) { return a.id - b.id; });
-      for (let i = 0; i < parsed.length; i++) {
-        if (parsed[i].id !== i + 1) {
-          errors.push('序号不连续：期望序号 ' + (i + 1) + '，但读取到了 ' + parsed[i].id + '。请使用从 1 开始的连续正整数。');
+      parsed.sort(function (a, b) {
+        return a.id !== b.id ? a.id - b.id : a._origIdx - b._origIdx;
+      });
+      const uniqueIds = Object.keys(idCounts).map(Number).sort(function (a, b) { return a - b; });
+      for (let i = 0; i < uniqueIds.length; i++) {
+        if (uniqueIds[i] !== i + 1) {
+          errors.push('序号层级不连续：期望序号 ' + (i + 1) + '，但读取到了 ' + uniqueIds[i] + '。请使用从 1 开始的连续正整数（并列可互换的句子可填相同序号）。');
           break;
         }
       }
     }
 
+    const cleanRows = parsed.map(function (r) {
+      return {
+        id: r.id,
+        correct_text: r.correct_text,
+        wrong_text: r.wrong_text
+      };
+    });
+
     return {
       ok: errors.length === 0,
-      rows: parsed,
+      rows: cleanRows,
+      idCounts: idCounts,
       errors: errors,
       warnings: warnings
     };

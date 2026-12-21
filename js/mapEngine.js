@@ -291,11 +291,12 @@
      */
     function scatterNodes(rows) {
       const rawNodes = [];
-      rows.forEach(function (row) {
+      rows.forEach(function (row, idx) {
         const s1 = estimateCardSize(row.correct_text);
         const s2 = estimateCardSize(row.wrong_text);
         rawNodes.push({
-          uid: 'c_' + row.id,
+          uid: 'c_' + idx,
+          pairKey: idx,
           pairId: row.id,
           isCorrect: true,
           text: row.correct_text,
@@ -308,7 +309,8 @@
           el: null
         });
         rawNodes.push({
-          uid: 'w_' + row.id,
+          uid: 'w_' + idx,
+          pairKey: idx,
           pairId: row.id,
           isCorrect: false,
           text: row.wrong_text,
@@ -336,7 +338,7 @@
 
       for (let i = 0; i < list.length; i++) {
         const node = list[i];
-        const sibling = placed.find(function (p) { return p.pairId === node.pairId; });
+        const sibling = placed.find(function (p) { return p.pairKey === node.pairKey; });
 
         let bestX = (minX + maxX) / 2;
         let bestY = (minY + maxY) / 2;

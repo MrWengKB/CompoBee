@@ -129,7 +129,8 @@
   btnConfirm.addEventListener('click', function () {
     if (!currentHomework) return;
     const items = hivePanel.getItems();
-    const result = CB.Checker.evaluate(items, currentHomework.rows.length);
+    const expectedIds = currentHomework.rows.map(function (r) { return r.id; });
+    const result = CB.Checker.evaluate(items, expectedIds);
     hivePanel.showFeedback(result);
 
     if (result.perfect) {

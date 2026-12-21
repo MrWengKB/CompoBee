@@ -53,6 +53,9 @@
     <!-- Step 2: CSV Import & Preview -->
     <section class="teacher-card">
       <h2>2. 导入或编辑句子数据（CSV）</h2>
+      <p style="font-size:0.88rem;color:var(--ink-soft);margin-bottom:12px;">
+        格式：<code>id,correct_text,wrong_text</code>。<strong>序号相同的句子视为“并列可互换”</strong>（例如两句景物描写都填 <code>2</code>，两句人物动作都填 <code>3</code>），学生无论先后排哪一句都判对。
+      </p>
       <div class="csv-toolbar">
         <button type="button" class="btn-secondary" id="btn-download-tpl">⬇️ 下载 CSV 模板</button>
         <label class="btn-secondary" for="input-csv-file">📂 导入 CSV 文件</label>

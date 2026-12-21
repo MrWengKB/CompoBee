@@ -895,9 +895,23 @@ body.teacher-page {
 }
 
 .preview-table td.col-id {
-  width: 56px;
+  width: 78px;
   text-align: center;
   font-weight: 800;
+  white-space: nowrap;
+}
+
+.parallel-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #E6F4FF;
+  border: 1px solid #96D0F7;
+  color: #1D6FA5;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
 }
 
 .share-result {

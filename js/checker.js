@@ -4,11 +4,24 @@
   const CB = (global.CB = global.CB || {});
 
   /**
-   * Evaluate collected cards in the hive panel against the expected N correct sentences.
-   * Each card in `hiveItems`: { uid, pairId, isCorrect, text }
+   * Evaluate collected cards in the hive panel against the expected correct sentences.
+   * Supports parallel/interchangeable sentences that share the same `id` (order group).
+   *
+   * @param {Array} hiveItems - [{ uid, pairId, isCorrect, text }]
+   * @param {Array<number>|number} expectedSpec - array of expected row IDs (e.g. [1,2,2,3,3,4]) or total count N
    */
-  function evaluate(hiveItems, totalExpected) {
+  function evaluate(hiveItems, expectedSpec) {
     const items = hiveItems || [];
+    let expectedOrderSeq;
+    if (Array.isArray(expectedSpec)) {
+      expectedOrderSeq = expectedSpec.slice().sort(function (a, b) { return a - b; });
+    } else {
+      const n = Number(expectedSpec) || 0;
+      expectedOrderSeq = [];
+      for (let k = 1; k <= n; k++) expectedOrderSeq.push(k);
+    }
+    const totalExpected = expectedOrderSeq.length;
+
     const wrongUids = [];
     const lockedUids = [];
 
@@ -57,10 +70,11 @@
       };
     }
 
-    // 4. All N correct sentences are present; verify exact 1..N order
+    // 4. All N correct sentences are present; verify order against expectedOrderSeq
+    // Sentences sharing the same `id` can appear in any order within their contiguous group!
     let allInOrder = true;
     for (let i = 0; i < items.length; i++) {
-      if (items[i].pairId === i + 1) {
+      if (items[i].pairId === expectedOrderSeq[i]) {
         lockedUids.push(items[i].uid);
       } else {
         allInOrder = false;
